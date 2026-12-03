@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Ladder Relay — climb one letter at a time</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪜</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">🪜</div>
+      <div>
+        <h1>Word Ladder Relay</h1>
+        <p class="tagline">Change one letter. Climb the ladder. Beat the clock.</p>
+      </div>
+    </div>
+    <div class="hud" id="hud">
+      <div class="hud-item"><span class="hud-label">Score</span><strong id="hud-score">0</strong></div>
+      <div class="hud-item"><span class="hud-label">Streak</span><strong id="hud-streak">×0</strong></div>
+      <div class="hud-item timer"><span class="hud-label">Time</span><strong id="hud-time">2:00</strong></div>
+      <button id="btn-howto" class="btn btn-ghost" type="button">How to play</button>
+      <button id="btn-sound" class="btn btn-ghost" type="button" aria-label="Toggle sound">🔊</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Title / how-to-play screen -->
+    <section id="screen-start" class="screen">
+      <div class="hero">
+        <div class="hero-ladder" aria-hidden="true">
+          <div class="hero-rung"><span class="tile hot">H</span><span class="tile hot">E</span><span class="tile hot">A</span><span class="tile hot">T</span></div>
+          <div class="hero-arrow">↑</div>
+          <div class="hero-rung"><span class="tile">H</span><span class="tile hot">E</span><span class="tile">A</span><span class="tile">D</span></div>
+          <div class="hero-arrow">↑</div>
+          <div class="hero-rung"><span class="tile">H</span><span class="tile">E</span><span class="tile">L</span><span class="tile">D</span></div>
+          <div class="hero-arrow">↑</div>
+          <div class="hero-rung"><span class="tile">H</span><span class="tile">O</span><span class="tile">L</span><span class="tile">D</span></div>
+          <div class="hero-arrow">↑</div>
+          <div class="hero-rung"><span class="tile">C</span><span class="tile">O</span><span class="tile">L</span><span class="tile">D</span></div>
+        </div>
+        <div class="hero-copy">
+          <h2>One letter. One rung. One relay.</h2>
+          <p>Start at the bottom word and climb to the top word. Every step must be a
+          <strong>real English word</strong> that differs from the last word by
+          <strong>exactly one letter</strong>. Letters that already match the target glow
+          <span class="hot-word">gold</span> — follow the glow, and watch the distance meter:
+          get <strong>warmer</strong> with every step for streak bonuses.</p>
+          <ul class="rules">
+            <li><b>🪜 The twist:</b> you don't guess a hidden word — you <i>climb</i> to it, one letter at a time. Any valid word counts, but the shortest climb wins.</li>
+            <li><b>🔥 Warmer / colder:</b> after every guess the meter tells you how many letters still differ from the target.</li>
+            <li><b>⚡ Streaks pay:</b> 3 warmer steps in a row earns a Hot Streak bonus. Beat par for a Clean Climb bonus.</li>
+            <li><b>💡 Hint:</b> stuck? A hint reveals the next rung on the shortest path (−50 pts).</li>
+            <li><b>⏱️ 3 rounds, 1 clock each:</b> finish the ladder before time runs out. Rounds get longer and harder.</li>
+          </ul>
+          <div class="hero-actions">
+            <button id="btn-start" class="btn btn-big" type="button">▶ Start the climb</button>
+            <span class="hero-note">Type a word + Enter, or tap the on-screen keys.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Play screen -->
+    <section id="screen-play" class="screen hidden">
+      <div class="round-head">
+        <div>
+          <h2 id="round-name">Round 1 · Warm-Up</h2>
+          <p id="round-theme" class="round-theme"></p>
+        </div>
+        <div class="round-meta">
+          <span id="round-par" class="pill"></span>
+          <span id="round-moves" class="pill"></span>
+        </div>
+      </div>
+
+      <div class="play-grid">
+        <div class="ladder-wrap">
+          <div class="ladder-top">
+            <span class="ladder-label">🎯 TARGET</span>
+            <div class="word-row target-row" id="target-row"></div>
+          </div>
+          <div class="distance-meter" id="distance-meter">
+            <span id="distance-text">4 letters away</span>
+            <div class="meter-bar"><div id="meter-fill" class="meter-fill"></div></div>
+          </div>
+          <ol class="ladder" id="ladder" reversed></ol>
+          <div class="ladder-bottom">
+            <span class="ladder-label">🚩 START</span>
+            <div class="word-row start-row" id="start-row"></div>
+          </div>
+        </div>
+
+        <div class="play-side">
+          <div class="feedback" id="feedback" role="status">
+            <span class="feedback-emoji" id="feedback-emoji">🧗</span>
+            <span id="feedback-text">Type a word one letter away from the last rung.</span>
+          </div>
+
+          <form id="guess-form" autocomplete="off">
+            <label class="guess-label" for="guess-input">Your next rung</label>
+            <div class="guess-row">
+              <input id="guess-input" type="text" maxlength="5" size="5" spellcheck="false"
+                     autocomplete="off" autocapitalize="characters" placeholder="TYPE A WORD">
+              <button id="btn-submit" class="btn btn-big" type="submit">Climb ▲</button>
+            </div>
+            <p class="guess-hint" id="guess-hint">Same length as the ladder words · one letter different · a real word</p>
+          </form>
+
+          <div class="keyboard" id="keyboard" aria-label="On-screen keyboard"></div>
+
+          <div class="side-actions">
+            <button id="btn-hint" class="btn" type="button">💡 Hint (−50)</button>
+            <button id="btn-restart-round" class="btn btn-ghost" type="button">↺ Restart round</button>
+          </div>
+
+          <div class="score-card">
+            <h3>Round score</h3>
+            <dl>
+              <div><dt>Rungs climbed</dt><dd id="score-rungs">0</dd></div>
+              <div><dt>Warmer bonuses</dt><dd id="score-warm">0</dd></div>
+              <div><dt>Best streak</dt><dd id="score-streak">×0</dd></div>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Round-end overlay -->
+    <div id="overlay-round" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="overlay-card">
+        <div class="overlay-emoji" id="round-end-emoji">🏆</div>
+        <h2 id="round-end-title">Round complete!</h2>
+        <p id="round-end-line"></p>
+        <div class="overlay-score">
+          <div><span>Round score</span><strong id="round-end-score">0</strong></div>
+          <div><span>Total score</span><strong id="round-end-total">0</strong></div>
+        </div>
+        <p class="overlay-detail" id="round-end-detail"></p>
+        <button id="btn-next-round" class="btn btn-big" type="button">Next round →</button>
+      </div>
+    </div>
+
+    <!-- Game-end overlay -->
+    <div id="overlay-game" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="overlay-card">
+        <div class="overlay-emoji">🎉</div>
+        <h2>Relay finished!</h2>
+        <p id="game-end-line"></p>
+        <div class="overlay-score">
+          <div><span>Final score</span><strong id="game-end-score">0</strong></div>
+          <div><span>Rounds won</span><strong id="game-end-won">0 / 3</strong></div>
+        </div>
+        <p class="overlay-detail" id="game-end-detail"></p>
+        <button id="btn-play-again" class="btn btn-big" type="button">↻ Play again</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>Word Ladder Relay — an original word game. No account, no network, no ads.</span>
+    <span id="foot-words"></span>
+  </footer>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
